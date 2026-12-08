@@ -306,7 +306,12 @@ local function visit(url)
     ranma.copy(url)
     return ranma.notify("copied " .. url .. " (ranma runs on the server, not here)")
   end
-  ranma.spawn({ "sh", "-c", "xdg-open \"$1\" || open \"$1\"", "sh", url }, { timeout = 10 })
+  -- setsid: with no browser running, xdg-open stays in the foreground with
+  -- the one it starts, and ranma kills the whole group at the timeout. macOS'
+  -- open hands off and returns, and macOS has no setsid.
+  ranma.spawn({ "sh", "-c",
+    'if command -v xdg-open >/dev/null; then setsid -f xdg-open "$1" >/dev/null 2>&1; else open "$1"; fi',
+    "sh", url }, { timeout = 10 })
   ranma.notify("opening " .. url)
 end
 
